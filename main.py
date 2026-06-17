@@ -21,11 +21,11 @@ infopath = BASE_DIR / "json (НЕ ОТКРЫВАТЬ)" / "info.json"
 with open(infopath, "r", encoding="utf-8") as file:
     data = json.load(file)
 
-# токены айди (хуй вам, нету тут токена)
+# токены и айди овнера
 TOKEN = data["tgimports"]["token"]
 OWNER_ID = data["userimports"]["owner_id"]
 # тоже dir, только другой
-USERS_DIR = p(BASE_DIR / "json" / "users.json")
+USERS_DIR = p(BASE_DIR / "json (НЕ ОТКРЫВАТЬ)" / "users.json")
 dp = Dispatcher()
 
 # пасхалко 卍 卍 卍 卍 卍
@@ -42,11 +42,6 @@ def load_users():
 def save_users(users):
     with open(USERS_DIR, "w", encoding="utf-8") as f:
         json.dump(users, f, ensure_ascii=False, indent=4)
-
-def sleep():
-    time.sleep()
-
-
 
 # приветствие (конечно через жопу, обижаете)
 @dp.message(CommandStart())
@@ -135,6 +130,16 @@ async def echo_comamnd(message: Message, command: CommandObject):
         return
     await message.answer(command.args)
 
+# пинга (скорость ответа)
+@dp.message(Command("ping"))
+async def ping(message: Message, bot: Bot):
+    latency_start = time.perf_counter()
+    await message.answer("ок ща")
+    latency_end = time.perf_counter()
+    
+    vremya = (latency_end - latency_start) * 1000
+    await message.answer("на: {0}".format(round(vremya, 1)))
+
 # проверка бота
 @dp.message(Command("echobot"))
 async def botcommand(message: Message):
@@ -176,16 +181,6 @@ async def coin_command(message: Message):
     await asyncio.sleep(5)
     result = ["решка", "орел", "она взорвалась (иранская какая то монетка)"]
     await message.answer(random.choice(result))
-
-@dp.message(Command("sleep"))
-async def sleepcommand(message: Message):
-    if message.from_user.id == 1610938118:
-        await message.answer("ок")
-        args = message.text.split(maxsplit=1)
-        delay = args[1]
-        await sleep(delay)
-    else:
-        await message.answer("иди ты нахуй, @{0}".format(message.from_user.username))
 
 # сообщения триггеры
 @dp.message()
