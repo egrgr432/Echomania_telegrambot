@@ -1,3 +1,6 @@
+# бот использует старую архитектуру dp, потому что мне лень роутер подключать
+# python скрипт от egorik (тг: @sybauvb, дс: @egorimbaaaa)
+
 # інструмінтікі💀🗿🗿
 import asyncio
 import sys
@@ -57,11 +60,11 @@ async def startcommand(message: Message):
 
     await message.answer("даров\n"
                          "\n"
-                         "я бот (ну впринципе неудивительно) и я ЭХОбот (ну и много чего тоже)\n"
+                         "я бот (ну впринципе неудивительно) и я ЭХОбот (и не только)\n"
                          "\n"
-                         "я буду развиваться, ээ, добавлять новые команды (идеи кста пиши сюда @sybauvb)\n"
+                         "я буду развиваться, ээ, хотя я забросил\n"
                          "\n"
-                         "и меня вообще делал тот, кто сделал хагрида в тг, хагрида в дс, и вообще много чего")
+                         "и меня вообще делал тот, кто сделал хагрида в тг, хагрида в дс, и вообще много чего другого")
     
 # помощь
 @dp.message(Command("help"))
@@ -79,7 +82,7 @@ async def help_command(message: Message):
 📣ЭХО (здесь всё эхо)
 
 🧍‍♂️🔊/echo "текст" — стандартное эхо в чате (пример: /echo хеллоу!)
-🧍‍♂️🔊🧍‍♂️/echo_to_person @username "текст" — то же самое эхо, только другому человеку (если он /start написал) (пример: /echo_to_person @arina47646 хеллоу!)
+🧍‍♂️🔊🧍‍♂️/echo_to_person @username "текст" — то же самое эхо, только другому человеку (если он /start написал) (пример: /echo_to_person @excalibur228 хеллоу!)
 
 СООБЩЕНИЯ-ТРИГГЕРЫ🎡🕶
 
@@ -90,7 +93,7 @@ async def help_command(message: Message):
 
 🚨ИСПОЛЬЗУЙТЕ ВСЁ БЕЗ ""! А ТО Я ЗНАЮ ВАС ТАКИХ!🚨
 
-(дальше будут еще команды и триггеры, просто он пока развивается😝)
+(п.с. я забросил делать бота, новых команд вряд-ли дождетесь)
 """
     await message.answer(text)
 
@@ -100,7 +103,6 @@ async def echo_to_person_command(message: Message, bot: Bot):
     args = message.text.split(maxsplit=2)
 
     if len(args) < 3:
-        print("юзается: /echo_to_person @username сообщение")
         return
     
     username = args[1].lstrip("@").lower()
@@ -119,7 +121,7 @@ async def echo_to_person_command(message: Message, bot: Bot):
         await message.answer("ну отправил!")
 
     except Exception as e:
-        await message.answer(f"ошибка... вот сама ошибка (если шаришь):\n"
+        await message.answer(f"ошибка... вот сама ошибка:\n"
                              "{e}")
         
 # эхо (только в чате)
@@ -132,13 +134,13 @@ async def echo_comamnd(message: Message, command: CommandObject):
 
 # пинга (скорость ответа)
 @dp.message(Command("ping"))
-async def ping(message: Message, bot: Bot):
+async def ping(message: Message):
     latency_start = time.perf_counter()
     await message.answer("ок ща")
     latency_end = time.perf_counter()
     
     vremya = (latency_end - latency_start) * 1000
-    await message.answer("на: {0}".format(round(vremya, 1)))
+    await message.answer("окей, вот: {0} мс".format(round(vremya, 1)))
 
 # проверка бота
 @dp.message(Command("echobot"))
@@ -148,8 +150,7 @@ async def botcommand(message: Message):
           "жалуйтесь",
           "слушаю",
           "на месте",
-          "я тут",
-          "LISTENING PROTOCOLS ACTIVATED"
+          "я тут"
     ]
     await message.answer(random.choice(a))
 
@@ -185,15 +186,15 @@ async def coin_command(message: Message):
 # сообщения триггеры
 @dp.message()
 async def triggers(message: Message):
-    print(f"получил: {message.text}")
+    print(f"получил от @{message.from_user.username}: {message.text}")
     if message.text.strip().lower() == "эхобот, ты эхобот?":
         await message.answer("ну да, {0}".format(message.from_user.full_name))
     elif message.text.strip().lower() == "эхобот, как дела?":
         await message.answer("ЫЫАظطخثغشضصقثغظطخثغشضصققغغظظخخثثشضصظطخثغشضصقثغظطخثغشضصققغغظظخخثثشضص")
         await asyncio.sleep(1)
         await message.answer("ну как видишь, {0}".format(message.from_user.full_name))
-    elif message.text.strip().lower() == "@echomania_bot":
-        await message.answer("мы не в дискорде, не надо меня пинговать")
+    elif message.text.strip().lower() == "эхомания":
+        await message.answer("ADOLF HITLER 2153 SIE WERDEN IN DEM KAUFT AUSTOLICH JA JA")
     elif message.text.strip().lower() == "эхобот, скинь мем, который поймут только программисты":
         helloworld_print = BASE_DIR / "resourses" / "images" / "heloworld print.png"
         photo = FSInputFile(helloworld_print)
