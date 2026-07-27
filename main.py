@@ -1,21 +1,57 @@
 # бот использует старую архитектуру dp, потому что мне лень роутер подключать
+# бот использует удобные модульные хендлеры, что занимает оперативную память (наверно)
 # python скрипт от egorik (тг: @sybauvb, дс: @egorimbaaaa)
 
 # інструмінтікі💀🗿🗿
 import asyncio
 import sys
 import logging
-import time
 import json
-import random
 from pathlib import Path as p
+from SaveAndLoad import punishments, save
+from colorama import init, Fore, Style
+
+init(autoreset=True)
+
+
+class ColorFormatter(logging.Formatter):
+    COLORS = {
+        "DEBUG": Fore.CYAN,      
+        "INFO": Fore.GREEN,       
+        "WARNING": Fore.YELLOW,    
+        "ERROR": Fore.RED,      
+        "CRITICAL": Fore.MAGENTA,   
+    }
+
+    def format(self, record):
+        timestamp = f"{Fore.BLUE}[{self.formatTime(record, self.datefmt)}]{Style.RESET_ALL}"
+        level_color = self.COLORS.get(record.levelname, Fore.WHITE)
+        level = f"{level_color}[{record.levelname}]{Style.RESET_ALL}"
+        message = record.getMessage()
+        return f"{timestamp} | {level} | {message}"
+
+
+logger = logging.getLogger("echomania")
+logger.setLevel(logging.INFO)
+logger.propagate = False
+
+if not logger.handlers:
+    handler = logging.StreamHandler(sys.stdout)
+    handler.setFormatter(ColorFormatter("%(asctime)s | %(levelname)s | %(message)s"))
+    logger.addHandler(handler)
 
 # аиограмчик
-from aiogram import Bot, Dispatcher, html
+from aiogram import Bot, Dispatcher
 from aiogram.client.default import DefaultBotProperties
 from aiogram.enums import ParseMode
 from aiogram.filters import CommandStart, Command, CommandObject
-from aiogram.types import Message, FSInputFile
+from aiogram.types import Message
+
+# ВСЕ модули
+from module.echo import echo_comamnd, echo_to_person_command
+from module.fun import kadyrov_command, coin_command, pelmeni_command, hackproc
+from module.message_triggers import triggers
+from module.normal import startcommand, help_command, id_command, botcommand, ping
 
 # dir
 BASE_DIR = p(__file__).resolve().parent
@@ -24,181 +60,100 @@ infopath = BASE_DIR / "json (НЕ ОТКРЫВАТЬ)" / "info.json"
 with open(infopath, "r", encoding="utf-8") as file:
     data = json.load(file)
 
-# токены и айди овнера
 TOKEN = data["tgimports"]["token"]
-OWNER_ID = data["userimports"]["owner_id"]
-# тоже dir, только другой
-USERS_DIR = p(BASE_DIR / "json (НЕ ОТКРЫВАТЬ)" / "users.json")
 dp = Dispatcher()
 
-# пасхалко 卍 卍 卍 卍 卍
-HelloWorld = print
-HelloWorld("print")
-
-def load_users():
-    if not USERS_DIR.exists():
-        return {}
-    
-    with open(USERS_DIR, "r", encoding="utf-8") as f:
-        return json.load(f)
-    
-def save_users(users):
-    with open(USERS_DIR, "w", encoding="utf-8") as f:
-        json.dump(users, f, ensure_ascii=False, indent=4)
 
 # приветствие (конечно через жопу, обижаете)
 @dp.message(CommandStart())
-async def startcommand(message: Message):
-    if not message.from_user.username:
-        return
-        
-    users = load_users()
+async def start(message: Message):
+    logger.info("Получена команда /start от @%s", message.from_user.username if message.from_user else "unknown")
+    await startcommand(message)
 
-    users[message.from_user.username.lower()] = message.chat.id
-
-    users = save_users(users)
-
-    await message.answer("даров\n"
-                         "\n"
-                         "я бот (ну впринципе неудивительно) и я ЭХОбот (и не только)\n"
-                         "\n"
-                         "я буду развиваться, ээ, хотя я забросил\n"
-                         "\n"
-                         "и меня вообще делал тот, кто сделал хагрида в тг, хагрида в дс, и вообще много чего другого")
-    
 # помощь
 @dp.message(Command("help"))
-async def help_command(message: Message):
-    text = """
-КОМАНДЫ ЭТОГО ХАЙПОВОГО БОТА😎👍
-
-▶️/start — старт бота
-📃/help — список всех команд (что ты щас используешь)
-🤖/echobot — проверить отклик бота
-🪙/echo_coin — бросить монетку
-👨‍⚖️/kadyrov — кадыров
-🍽/pelmeni — пельмешки в HD (может занять некоторое время)
-
-📣ЭХО (здесь всё эхо)
-
-🧍‍♂️🔊/echo "текст" — стандартное эхо в чате (пример: /echo хеллоу!)
-🧍‍♂️🔊🧍‍♂️/echo_to_person @username "текст" — то же самое эхо, только другому человеку (если он /start написал) (пример: /echo_to_person @excalibur228 хеллоу!)
-
-СООБЩЕНИЯ-ТРИГГЕРЫ🎡🕶
-
-1. "эхобот, ты эхобот?"
-2. "эхобот, как дела?"
-3. "эхобот, скинь мем, который поймут только программисты"
-4. "@echomania_bot"
-
-🚨ИСПОЛЬЗУЙТЕ ВСЁ БЕЗ ""! А ТО Я ЗНАЮ ВАС ТАКИХ!🚨
-
-(п.с. я забросил делать бота, новых команд вряд-ли дождетесь)
-"""
-    await message.answer(text)
+async def helpcom(message: Message):
+    logger.info("Получена команда /help от @%s", message.from_user.username if message.from_user else "unknown")
+    await help_command(message)
 
 # ЭХО (к челу в базе)
 @dp.message(Command("echo_to_person"))
-async def echo_to_person_command(message: Message, bot: Bot):
-    args = message.text.split(maxsplit=2)
+async def echotpcom(message: Message, bot: Bot):
+    logger.info("Получена команда /echo_to_person от @%s", message.from_user.username if message.from_user else "unknown")
+    await echo_to_person_command(message, bot)
 
-    if len(args) < 3:
-        return
-    
-    username = args[1].lstrip("@").lower()
-    text = args[2]
-
-    users = load_users()
-
-    chat_id = users.get(username)
-
-    if not chat_id:
-        await message.answer("сорри, но у меня его в базе нет")
-        return
-    
-    try:
-        await bot.send_message(chat_id, f"{text}")
-        await message.answer("ну отправил!")
-
-    except Exception as e:
-        await message.answer(f"ошибка... вот сама ошибка:\n"
-                             "{e}")
-        
 # эхо (только в чате)
 @dp.message(Command("echo"))
-async def echo_comamnd(message: Message, command: CommandObject):
-    if not command.args:
-        await message.answer("мне нужен текст после твоего /echo")
-        return
-    await message.answer(command.args)
+async def echocom(message: Message, command: CommandObject):
+    logger.info("Получена команда /echo от @%s", message.from_user.username if message.from_user else "unknown")
+    await echo_comamnd(message, command)
 
 # пинга (скорость ответа)
 @dp.message(Command("ping"))
-async def ping(message: Message):
-    latency_start = time.perf_counter()
-    await message.answer("ок ща")
-    latency_end = time.perf_counter()
-    
-    vremya = (latency_end - latency_start) * 1000
-    await message.answer("окей, вот: {0} мс".format(round(vremya, 1)))
+async def pingcom(message: Message):
+    logger.info("Получена команда /ping от @%s", message.from_user.username if message.from_user else "unknown")
+    await ping(message)
 
 # проверка бота
 @dp.message(Command("echobot"))
-async def botcommand(message: Message):
-    a = [
-          "у аппарата",
-          "жалуйтесь",
-          "слушаю",
-          "на месте",
-          "я тут"
-    ]
-    await message.answer(random.choice(a))
+async def echobot(message: Message):
+    logger.info("Получена команда /echobot от @%s", message.from_user.username if message.from_user else "unknown")
+    await botcommand(message)
 
 # кадыров
 @dp.message(Command("kadyrov"))
-async def kadyrov_command(message: Message):
-    kadyrov = BASE_DIR / "resourses" / "images" / "kadyrov.png"
-    photo = FSInputFile(kadyrov)
-    await message.answer_photo(photo=photo)
+async def kadyrobv(message: Message):
+    logger.info("Получена команда /kadyrov от @%s", message.from_user.username if message.from_user else "unknown")
+    await kadyrov_command(message)
 
 # пельмени и шлепа
 @dp.message(Command("pelmeni"))
-async def pelmeni_command(message: Message):
-    pelmeshki = BASE_DIR / "resourses" / "videos" / "pelmeni.mp4"
-    video = FSInputFile(pelmeshki)
-    await message.answer_video(video=video)
+async def pelmeni(message: Message):
+    logger.info("Получена команда /pelmeni от @%s", message.from_user.username if message.from_user else "unknown")
+    await pelmeni_command(message)
 
 # id
 @dp.message(Command("id"))
-async def id_command(message: Message):
-    await message.answer(f"id: {message.from_user.id}")
+async def id(message: Message):
+    logger.info("Получена команда /id от @%s", message.from_user.username if message.from_user else "unknown")
+    await id_command(message)
 
 # монетка
 @dp.message(Command("echo_coin"))
-async def coin_command(message: Message):
-    await message.answer("ну погнали")
-    await message.answer_animation("https://cutt.ly/Ct1GIH9X")
-    
-    await asyncio.sleep(5)
-    result = ["решка", "орел", "она взорвалась (иранская какая то монетка)"]
-    await message.answer(random.choice(result))
+async def echocoin(message: Message):
+    logger.info("Получена команда /echo_coin от @%s", message.from_user.username if message.from_user else "unknown")
+    await coin_command(message)
+
+# ! ВЗЛОМ ПЕНТАГОНА >:DDDD
+@dp.message(Command("hackpentagon"))
+async def hacking(message: Message):
+    logger.info("ВЗЛАМЫВАЕМ ПЕНТАГОН С @%s", message.from_user.username if message.from_user else "unknown")
+    await hackproc(message)
 
 # сообщения триггеры
 @dp.message()
-async def triggers(message: Message):
-    print(f"получил от @{message.from_user.username}: {message.text}")
-    if message.text.strip().lower() == "эхобот, ты эхобот?":
-        await message.answer("ну да, {0}".format(message.from_user.full_name))
-    elif message.text.strip().lower() == "эхобот, как дела?":
-        await message.answer("ЫЫАظطخثغشضصقثغظطخثغشضصققغغظظخخثثشضصظطخثغشضصقثغظطخثغشضصققغغظظخخثثشضص")
-        await asyncio.sleep(1)
-        await message.answer("ну как видишь, {0}".format(message.from_user.full_name))
-    elif message.text.strip().lower() == "эхомания":
-        await message.answer("ADOLF HITLER 2153 SIE WERDEN IN DEM KAUFT AUSTOLICH JA JA")
-    elif message.text.strip().lower() == "эхобот, скинь мем, который поймут только программисты":
-        helloworld_print = BASE_DIR / "resourses" / "images" / "heloworld print.png"
-        photo = FSInputFile(helloworld_print)
-        await message.answer_photo(photo=photo)
+async def trigger(message: Message):
+    if message.text is None or message.text.startswith("/"):
+        return
+    logger.info("Текстовое сообщение от @%s: %s", message.from_user.username if message.from_user else "unknown", message.text)
+    await triggers(message)
+
+@dp.message()
+async def register(message: Message):
+    if message.from_user is None or not message.text or message.text.startswith("/"):
+        return
+
+    user_id = str(message.from_user.id)
+    logger.info("Регистрация пользователя @%s", user_id)
+    if user_id not in punishments:
+        punishments[user_id] = {
+            "username": message.from_user.username,
+            "warns": 0,
+            "muted_until": 0,
+            "banned": False,
+        }
+
+    save()
 
 # манини блядини
 async def main() -> None:
@@ -207,5 +162,5 @@ async def main() -> None:
 
 # run'им бота
 if __name__ == "__main__":
-    logging.basicConfig(level=logging.INFO, stream=sys.stdout)
+    logger.info("Бот запускается...")
     asyncio.run(main())
