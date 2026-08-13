@@ -9,3 +9,5 @@ with open(infopath, "r", encoding="utf-8") as f:
 class пути():
     USERS_DIR = p(BASE_DIR / "json (НЕ ОТКРЫВАТЬ)" / "users.json")
     TOKEN = data["tgimports"]["token"]
+    OWNERID = data["userimports"]["owner_id"]
+    GOODSOUND = p(BASE_DIR / "goodsound.wav")

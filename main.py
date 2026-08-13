@@ -51,7 +51,7 @@ from aiogram.types import Message
 from module.echo import echo_comamnd, echo_to_person_command
 from module.fun import kadyrov_command, coin_command, pelmeni_command, hackproc
 from module.message_triggers import triggers
-from module.normal import startcommand, help_command, id_command, botcommand, ping
+from module.normal import startcommand, help_command, id_command, botcommand, ping, shutcom
 
 # dir
 BASE_DIR = p(__file__).resolve().parent
@@ -87,6 +87,10 @@ async def echotpcom(message: Message, bot: Bot):
 async def echocom(message: Message, command: CommandObject):
     logger.info("Получена команда /echo от @%s", message.from_user.username if message.from_user else "unknown")
     await echo_comamnd(message, command)
+
+@dp.message(Command("shutdown"))
+async def shutdown(message: Message, bot: Bot):
+    await shutcom(message, bot)
 
 # пинга (скорость ответа)
 @dp.message(Command("ping"))
