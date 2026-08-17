@@ -1,6 +1,5 @@
 import asyncio
 from aiogram.types import Message
-from aiogram.filters import Command
 
 async def help_command(message: Message):
     text = """

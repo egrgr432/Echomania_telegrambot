@@ -46,12 +46,14 @@ from aiogram.client.default import DefaultBotProperties
 from aiogram.enums import ParseMode
 from aiogram.filters import CommandStart, Command, CommandObject
 from aiogram.types import Message
+from aiogram.fsm.context import FSMContext
+from aiogram.fsm.state import StatesGroup, State
 
 # ВСЕ модули
-from module.echo import echo_comamnd, echo_to_person_command
+from module.echo import echo_comamnd, echo_to_person_command, GRPMODE, entergroupmode, exitgroupmode, forward_any
 from module.fun import kadyrov_command, coin_command, pelmeni_command, hackproc
 from module.message_triggers import triggers
-from module.normal import startcommand, help_command, id_command, botcommand, ping, shutcom
+from module.normal import startcommand, help_command, id_command, botcommand, ping, shutcom, chatid
 
 # dir
 BASE_DIR = p(__file__).resolve().parent
@@ -62,7 +64,6 @@ with open(infopath, "r", encoding="utf-8") as file:
 
 TOKEN = data["tgimports"]["token"]
 dp = Dispatcher()
-
 
 # приветствие (конечно через жопу, обижаете)
 @dp.message(CommandStart())
@@ -88,9 +89,23 @@ async def echocom(message: Message, command: CommandObject):
     logger.info("Получена команда /echo от @%s", message.from_user.username if message.from_user else "unknown")
     await echo_comamnd(message, command)
 
-@dp.message(Command("shutdown"))
-async def shutdown(message: Message, bot: Bot):
-    await shutcom(message, bot)
+# вход grpmode
+@dp.message(Command("enter_grpmode"))
+async def entergrp(message: Message, command: CommandObject, state: FSMContext):
+    logger.info("Вошли в grpmode!")
+    await entergroupmode(message, command, state)
+
+# выход grpmode
+@dp.message(Command("exit_grpmode"))
+async def exitgrp(message: Message, state: FSMContext):
+    logger.info("Вышли из grpmode!")
+    await exitgroupmode(message, state)
+
+# переслать сообщение
+@dp.message(GRPMODE.working)
+async def forward(message: Message, state: FSMContext):
+    logger.debug("Переслано сообщение в %s: %s", message.from_user.username if message.from_user else "unknown", message.text)
+    await forward_any(message, state)
 
 # пинга (скорость ответа)
 @dp.message(Command("ping"))
@@ -121,6 +136,12 @@ async def pelmeni(message: Message):
 async def id(message: Message):
     logger.info("Получена команда /id от @%s", message.from_user.username if message.from_user else "unknown")
     await id_command(message)
+
+# chat id
+@dp.message(Command("chat_id"))
+async def chatId(message: Message):
+    logger.info("Использование /chat_id от @%s", message.from_user.username if message.from_user else "unknown")
+    await chatid(message)
 
 # монетка
 @dp.message(Command("echo_coin"))
